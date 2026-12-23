@@ -1,35 +1,44 @@
-import json
 from datetime import datetime
 
+# Einzelwerte auf oberster Ebene (Attribute des XML-Wurzelelements)
+ROOT_COLLECTION = "ROOT_ATTRIBUTES"
+
+
 def transform_json(data):
-    try:
-        # Convert JSON string to a Python dictionary
-        if isinstance(data, str):
-            data = json.loads(data)
-        
-        # Check if the dictionary is not empty
-        if not data:
-            return None, None, None
-        
-        # Get the first key of the dictionary
-        first_key = next(iter(data))
-        
-        # Check if the value is a dictionary
-        if isinstance(data[first_key], dict):
-            # If so, convert it to a list
-            data[first_key] = [data[first_key]]
-        
-        # Generate the schema based on keys and data types
+    """Zerlegt die Nutzdaten in {Collection: (Eintraege, Schema)}.
+
+    Jeder Schluessel der obersten Ebene wird uebernommen. Was sich nicht
+    speichern laesst, loest eine Exception aus, damit der BAI-Client die
+    Lieferung nicht quittiert.
+    """
+    if not isinstance(data, dict) or not data:
+        raise ValueError("Nutzdaten sind leer oder kein JSON-Objekt")
+
+    now = datetime.now()
+    result = {}
+    root_values = {}
+    for key, value in data.items():
+        if isinstance(value, dict):
+            value = [value]
+        if isinstance(value, list) and value and all(isinstance(i, dict) for i in value):
+            result[key] = value
+        else:
+            root_values[key] = value
+
+    if not result:
+        raise ValueError("Keine speicherbaren Datensaetze enthalten")
+    if root_values:
+        root_values["__categories"] = list(result)
+        result[ROOT_COLLECTION] = [root_values]
+
+    batches = {}
+    for category, items in result.items():
         schema = {}
-        items = data[first_key]
         for item in items:
-            item["__ingest_timestamp"] = datetime.now()
+            item["__ingest_timestamp"] = now
             for key in item:
                 if isinstance(item[key], dict):
                     item[key] = [item[key]]
                 schema[key] = type(item[key]).__name__
-        return first_key, items, schema
-    except json.JSONDecodeError as e:
-        return f"Invalid JSON string: {str(e)}", None, None
-    except Exception as e:
-        return f"An error occurred: {str(e)}", None, None
+        batches[category] = (items, schema)
+    return batches
