@@ -23,3 +23,10 @@ Voraussetzung: Python 3.13 und MongoDB als Dienst `MongoDB`.
 Läuft gegen die lokale MongoDB in der Datenbank `BAI_TEST_CLAUDE`, die danach gelöscht wird:
 
     .venv\Scripts\python.exe tests\salem_test.py .
+
+## Monitoring
+
+`BAI_Monitor.ps1` zeigt über ein Menü Datensätze pro Tabelle, letzte Lieferungen, Dienste und
+Fehler. Das Skript liest nur. Start, auch als Ziel einer Desktop-Verknüpfung:
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\bai_integration_service_salem\BAI_Monitor.ps1
